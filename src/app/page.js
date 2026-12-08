@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   ShieldAlert,
   FileText,
@@ -22,6 +22,8 @@ import {
 import { SAMPLE_CONTRACTS } from "./data/sampleContracts";
 import RiskGauge from "./components/RiskGauge";
 
+const STORAGE_KEY = "contractlens_recent_scans";
+
 export default function ContractLensDashboard() {
   const [recentScans, setRecentScans] = useState([]);
   const [selectedContract, setSelectedContract] = useState(SAMPLE_CONTRACTS[0]);
@@ -33,6 +35,30 @@ export default function ContractLensDashboard() {
   const [customText, setCustomText] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return;
+
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        queueMicrotask(() => {
+          setRecentScans(parsed);
+        });
+      }
+    } catch (err) {
+      console.error("Failed to load recent scans from localStorage:", err);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(recentScans));
+    } catch (err) {
+      console.error("Failed to save recent scans to localStorage:", err);
+    }
+  }, [recentScans]);
 
   const handleCopy = async (id, text) => {
     await navigator.clipboard.writeText(text);
@@ -231,7 +257,7 @@ export default function ContractLensDashboard() {
         </div>
 
         {/* Footer Info */}
-        <div className="p-4 pl-14 border-t border-slate-800/80 text-xs text-slate-400">
+        <div className="p-4 pb-12 border-t border-slate-800/80 text-xs text-slate-400">
           <div className="flex items-center gap-1.5 text-slate-300 font-medium mb-1">
             <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
             <span>Gemini AI Active</span>
